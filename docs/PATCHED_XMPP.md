@@ -141,7 +141,7 @@ Repeat with the relevant branch name. Use `--force-with-lease`, not plain `--for
 
 The local `go-xmpp` fork is rebased against upstream `main` at commit `98830ceeb5d22dcf95b7136d328119834c96f182` (2026-08-19, "Fix `client is not disconnected` error with components (#168)").
 
-This bridge currently pins the `patched-xmpp` submodule to integration commit `07e113d4fb737ed4d1c3acd3f30b2de1cd5f5be5` on `jmpchat-patches`.
+This bridge currently pins the `patched-xmpp` submodule to integration commit `1ce0185` on `jmpchat-patches`.
 
 The module path stays `gosrc.io/xmpp`, which is the import path for `FluuxIO/go-xmpp`. Do not confuse it with `xmppo/go-xmpp`: that is an unrelated maintained fork of `mattn/go-xmpp` with a different API (`Chat`, `Client`), even though its repository name looks similar.
 
