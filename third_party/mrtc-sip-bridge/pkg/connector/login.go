@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"go.mau.fi/util/l10n"
 	"go.opentelemetry.io/otel/metric"
 	"go.opentelemetry.io/otel/trace"
 	"maunium.net/go/mautrix/bridgev2"
@@ -63,9 +64,9 @@ func (p *sipLoginProcess) Start(_ context.Context) (*bridgev2.LoginStep, error) 
 	return &bridgev2.LoginStep{
 		Type:   bridgev2.LoginStepTypeUserInput,
 		StepID: loginStepCredential,
-		Instructions: "Enter your SIP account details. Answer each prompt as its own message (passwords may contain spaces). " +
+		Instructions: l10n.Unlocalized("Enter your SIP account details. Answer each prompt as its own message (passwords may contain spaces). " +
 			"Registering will take over incoming calls for this account; if a desk phone or ATA uses the same " +
-			"account, calls may stop reaching it.",
+			"account, calls may stop reaching it."),
 		UserInputParams: &bridgev2.LoginUserInputParams{Fields: hostkit.LoginFields(p.c.Config.DefaultCountryCode)},
 	}, nil
 }
@@ -210,8 +211,8 @@ func (p *sipLoginProcess) SubmitUserInput(ctx context.Context, input map[string]
 	return &bridgev2.LoginStep{
 		Type:   bridgev2.LoginStepTypeComplete,
 		StepID: loginStepComplete,
-		Instructions: fmt.Sprintf("Registered %s via %s. Incoming calls ring your Matrix clients; start a call in a number's room or use `%s call <number>` to call out.",
-			meta.DisplayNumber, meta.Registrar, p.c.commandPrefix()),
+		Instructions: l10n.Unlocalized(fmt.Sprintf("Registered %s via %s. Incoming calls ring your Matrix clients; start a call in a number's room or use `%s call <number>` to call out.",
+			meta.DisplayNumber, meta.Registrar, p.c.commandPrefix())),
 		CompleteParams: &bridgev2.LoginCompleteParams{UserLoginID: loginID, UserLogin: ul},
 	}, nil
 }

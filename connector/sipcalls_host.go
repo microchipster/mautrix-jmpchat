@@ -337,6 +337,14 @@ func (h *callHost) NotifyManagement(_ context.Context, login core.LoginRef, text
 	return nil
 }
 
+// OnCallFinished records call history and caller stats, updates the non-roster
+// digest, and posts direct management notices for known contacts/outbound
+// failures. Unknown/withheld inbound calls stay in the periodic digest.
+func (h *callHost) OnCallFinished(ctx context.Context, login core.LoginRef, result core.CallResult) error {
+	h.x.handleCallFinished(ctx, networkid.UserLoginID(login), result)
+	return nil
+}
+
 func (h *callHost) SendCallNotice(ctx context.Context, room *core.CallRoom, text string) error {
 	if room == nil || room.Ghost == nil {
 		return fmt.Errorf("no call room for the notice")

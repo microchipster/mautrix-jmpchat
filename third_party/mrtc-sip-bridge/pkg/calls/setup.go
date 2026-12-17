@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net"
 	"strconv"
+	"strings"
 	"time"
 
 	"go.opentelemetry.io/otel/attribute"
@@ -60,6 +61,7 @@ func (c *call) setup() bool {
 	if raw == "" {
 		raw = c.info.FromUser
 	}
+	c.rawRemote = strings.TrimSpace(raw)
 	e164, err := phone.Normalize(raw, c.cfg.DefaultCountryCode)
 	if err != nil {
 		c.setupSpan.SetAttributes(obs.AttrCallRemoteWith.Bool(true))

@@ -11,6 +11,7 @@ import (
 
 	"github.com/rs/zerolog"
 	"go.mau.fi/util/configupgrade"
+	"go.mau.fi/util/l10n"
 	"gopkg.in/yaml.v3"
 	"maunium.net/go/mautrix/bridgev2"
 	"maunium.net/go/mautrix/bridgev2/commands"
@@ -464,7 +465,7 @@ func TestPromptFields(t *testing.T) {
 	}
 
 	// Cancel callback is stored; a password redaction happens before validation.
-	PromptFields(start, "X", []bridgev2.LoginInputDataField{{Type: bridgev2.LoginInputFieldTypePassword, ID: "pw", Name: "pw",
+	PromptFields(start, "X", []bridgev2.LoginInputDataField{{Type: bridgev2.LoginInputFieldTypePassword, ID: "pw", Name: l10n.Unlocalized("pw"),
 		Validate: func(string) (string, error) { return "", errors.New("bad") }}}, func(*commands.Event, map[string]string) {}, func() { cancelled = true })
 	commands.LoadCommandState(user).Cancel()
 	if !cancelled {

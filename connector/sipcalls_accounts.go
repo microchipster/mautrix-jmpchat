@@ -311,13 +311,6 @@ func (x *callsExt) onInvite(loginID networkid.UserLoginID, localE164 string) fun
 			call.Reject(480, "Temporarily Unavailable")
 			return
 		}
-		if ul != nil {
-			number := strings.TrimSpace(call.Info().FromUser)
-			if asserted := strings.TrimSpace(call.Info().AssertedUser); asserted != "" {
-				number = asserted
-			}
-			x.recordIncomingCallHistory(ul, number)
-		}
 		mgr.HandleInvite(core.LoginRef(loginID), localE164, call)
 	}
 }

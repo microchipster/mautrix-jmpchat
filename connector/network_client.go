@@ -136,6 +136,7 @@ type MyNetworkClient struct {
 	mamMUCUnsupportedPendingSync map[string]bool
 	dmBackfillPending            map[string]time.Time
 	rosterItems                  map[string]bool
+	rosterLoaded                 bool
 	bookmarkedRooms              map[string]bool
 	bookmarkedRoomNames          map[string]string
 	fullSyncRequested            bool
@@ -2729,6 +2730,9 @@ func (nc *MyNetworkClient) handleXMPPIq(s xmpp.Sender, p stanza.Packet) {
 				return
 			}
 			nc.log.Info().Int("items", len(payload.Items)).Msg("Received roster items")
+			nc.rosterMu.Lock()
+			nc.rosterLoaded = true
+			nc.rosterMu.Unlock()
 			rosterNamesChanged := false
 			for _, item := range payload.Items {
 				bareJID := strings.Split(item.Jid, "/")[0]
@@ -2799,6 +2803,9 @@ func (nc *MyNetworkClient) handleXMPPIq(s xmpp.Sender, p stanza.Packet) {
 				nc.refreshRosterNamedPortals()
 			}
 		case *stanza.Roster:
+			nc.rosterMu.Lock()
+			nc.rosterLoaded = true
+			nc.rosterMu.Unlock()
 			nc.log.Debug().Msg("Received roster result without items")
 		case *BookmarkStorage:
 			nc.log.Info().Int("items", len(payload.Conferences)).Str("from", string(iq.From)).Msg("Received bookmarks")

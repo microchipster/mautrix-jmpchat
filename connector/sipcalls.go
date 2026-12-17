@@ -92,6 +92,13 @@ type callsExt struct {
 	callNoticeMu sync.Mutex
 	callNotices  map[string]*callNotice
 
+	// Periodic non-roster call digest state.
+	digestMu sync.Mutex
+	digests  map[networkid.UserLoginID]*callDigestState
+	// digestCancel/digestWG are guarded by x.mu.
+	digestCancel context.CancelFunc
+	digestWG     sync.WaitGroup
+
 	// Dialpad widget state (see sipcalls_widget.go).
 	widgetSrv  *widget.Server
 	widgetInst *widget.Installer
@@ -107,6 +114,7 @@ func newCallsExt(c *MyConnector) connectorExtension {
 		callRoomIndex:   map[id.RoomID]networkid.PortalKey{},
 		filteredNotices: map[string]time.Time{},
 		callNotices:     map[string]*callNotice{},
+		digests:         map[networkid.UserLoginID]*callDigestState{},
 	}
 	base := zerolog.Nop()
 	if c != nil {
@@ -410,6 +418,7 @@ func (x *callsExt) start(ctx context.Context) error {
 	}
 	// Start the optional Dialpad widget now that the call stack exists.
 	x.startWidget(ctx)
+	x.startCallDigestLoop()
 	// Start SIP accounts for logins that already existed when the bridge started.
 	for _, ul := range x.br.GetAllCachedUserLogins() {
 		x.ensureAccountForLogin(ul)
@@ -451,6 +460,7 @@ func (x *callsExt) stop() {
 
 	// Stop the Dialpad widget before tearing down the call stack it depends on.
 	x.stopWidget()
+	x.stopCallDigestLoop()
 
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 	defer cancel()

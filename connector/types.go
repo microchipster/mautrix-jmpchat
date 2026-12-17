@@ -37,6 +37,8 @@ type LoginMetadata struct {
 	CallRosterOnly bool `json:"call_roster_only,omitempty"`
 	// CallHistory is a bounded, newest-first log of recent calls.
 	CallHistory []CallHistoryEntry `json:"call_history,omitempty"`
+	// CallerStats tracks non-roster callers seen in recent calls (bounded, keyed by E.164).
+	CallerStats map[string]CallerStat `json:"caller_stats,omitempty"`
 }
 
 // CallHistoryEntry is one recorded call (SIP calling, or JMI call notices).
@@ -46,6 +48,13 @@ type CallHistoryEntry struct {
 	Status          string    `json:"status,omitempty"`
 	StartedAt       time.Time `json:"started_at"`
 	DurationSeconds int       `json:"duration_seconds,omitempty"`
+}
+
+// CallerStat summarizes repeated calls from one non-roster number.
+type CallerStat struct {
+	FirstSeen time.Time `json:"first_seen"`
+	LastSeen  time.Time `json:"last_seen"`
+	Calls     int       `json:"calls"`
 }
 
 // SIPCallCredentials is the SIP account of a login, used by the optional `sipcalls` build.

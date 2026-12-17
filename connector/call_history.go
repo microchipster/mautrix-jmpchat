@@ -9,39 +9,103 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"maunium.net/go/mautrix/bridgev2"
 	"maunium.net/go/mautrix/bridgev2/commands"
 )
 
-const callHistoryLimit = 50
+const (
+	callHistoryLimit = 50
+	callerStatsLimit = 200
+)
 
-// recordCallHistory prepends an entry to the login's bounded call log.
-// It is best-effort: failures are logged, never returned.
-func recordCallHistory(ctx context.Context, login *bridgev2.UserLogin, entry CallHistoryEntry) {
+// callHistoryMu serializes metadata updates from SIP and JMI call paths so
+// concurrent calls cannot drop each other's history/stats writes.
+var callHistoryMu sync.Mutex
+
+// updateCallHistory prepends an entry to the login's bounded call log and runs
+// mutate under the same lock before saving, so call history and caller stats
+// stay in one atomic metadata write. It returns the save error (if any).
+func updateCallHistory(ctx context.Context, login *bridgev2.UserLogin, entry CallHistoryEntry, mutate func(*LoginMetadata)) error {
 	if login == nil {
-		return
+		return nil
 	}
 	entry.Number = strings.TrimSpace(entry.Number)
 	if entry.Number == "" {
-		return
+		return nil
 	}
 	if entry.StartedAt.IsZero() {
 		entry.StartedAt = time.Now()
 	}
+	callHistoryMu.Lock()
+	defer callHistoryMu.Unlock()
 	meta, ok := login.Metadata.(*LoginMetadata)
 	if !ok || meta == nil {
-		return
+		return nil
 	}
 	log := login.Log
 	meta.CallHistory = append([]CallHistoryEntry{entry}, meta.CallHistory...)
 	if len(meta.CallHistory) > callHistoryLimit {
 		meta.CallHistory = meta.CallHistory[:callHistoryLimit]
 	}
+	if mutate != nil {
+		mutate(meta)
+	}
 	login.Metadata = meta
 	if err := login.Save(ctx); err != nil {
 		log.Warn().Err(err).Msg("Failed to persist call history")
+		return err
+	}
+	return nil
+}
+
+// recordCallHistory prepends an entry to the login's bounded call log.
+// It is best-effort: failures are logged, never returned.
+func recordCallHistory(ctx context.Context, login *bridgev2.UserLogin, entry CallHistoryEntry) {
+	_ = updateCallHistory(ctx, login, entry, nil)
+}
+
+// touchCallerStat updates the bounded per-number stats for a non-roster caller.
+func touchCallerStat(meta *LoginMetadata, number string, firstSeen, lastSeen time.Time) {
+	if meta == nil || number == "" {
+		return
+	}
+	if firstSeen.IsZero() {
+		firstSeen = lastSeen
+	}
+	if lastSeen.IsZero() {
+		lastSeen = firstSeen
+	}
+	if firstSeen.IsZero() {
+		firstSeen = time.Now()
+		lastSeen = firstSeen
+	}
+	if meta.CallerStats == nil {
+		meta.CallerStats = map[string]CallerStat{}
+	}
+	st := meta.CallerStats[number]
+	if st.FirstSeen.IsZero() || firstSeen.Before(st.FirstSeen) {
+		st.FirstSeen = firstSeen
+	}
+	if lastSeen.After(st.LastSeen) {
+		st.LastSeen = lastSeen
+	}
+	st.Calls++
+	meta.CallerStats[number] = st
+	for len(meta.CallerStats) > callerStatsLimit {
+		oldestKey := ""
+		var oldest time.Time
+		for key, candidate := range meta.CallerStats {
+			if oldestKey == "" || candidate.LastSeen.Before(oldest) {
+				oldestKey, oldest = key, candidate.LastSeen
+			}
+		}
+		if oldestKey == "" {
+			break
+		}
+		delete(meta.CallerStats, oldestKey)
 	}
 }
 

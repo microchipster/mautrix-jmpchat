@@ -60,6 +60,7 @@ type call struct {
 	pub        atomic.Pointer[Snapshot] // published view of the call for Manager.Snapshot (snapshot.go)
 	startedAt  time.Time                // INVITE receipt
 	e164       string
+	rawRemote  string // raw asserted/from user of an inbound call, for diagnostics
 	owner      id.UserID
 	room       *core.CallRoom
 	serviceURL string
@@ -130,10 +131,11 @@ type call struct {
 	answeredAt time.Time
 	endedAt    time.Time
 
-	outcome    string
-	endReason  string
-	hangupBy   string
-	teardownSC trace.SpanContext
+	outcome          string
+	endReason        string
+	managementNotice string // built for OnCallFinished; host decides whether to post it
+	hangupBy         string
+	teardownSC       trace.SpanContext
 
 	lastStats     media.Stats
 	jitterMax     time.Duration

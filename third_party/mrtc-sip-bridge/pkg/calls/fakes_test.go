@@ -494,7 +494,8 @@ type fakeHost struct {
 	lookupErr   error  // LookupCallRoom error
 	lookupGate  chan struct{}
 	lookups     []id.RoomID
-	mgmt        []string // management-room texts [NotifyManagement]
+	mgmt        []string          // management-room texts [NotifyManagement / OnCallFinished]
+	results     []core.CallResult // terminal call summaries [OnCallFinished]
 	resolveErr  error
 	resolveGate chan struct{}
 	readErr     error
@@ -569,6 +570,17 @@ func (h *fakeHost) NotifyManagement(_ context.Context, _ core.LoginRef, text str
 	h.mgmt = append(h.mgmt, text)
 	h.mu.Unlock()
 	h.ops.add("mgmt")
+	return nil
+}
+
+func (h *fakeHost) OnCallFinished(_ context.Context, _ core.LoginRef, result core.CallResult) error {
+	h.mu.Lock()
+	h.results = append(h.results, result)
+	if result.ManagementText != "" {
+		h.mgmt = append(h.mgmt, result.ManagementText)
+	}
+	h.mu.Unlock()
+	h.ops.add("finished")
 	return nil
 }
 

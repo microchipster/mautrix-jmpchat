@@ -96,6 +96,23 @@ func (h *callHost) NotifyManagement(_ context.Context, ref core.LoginRef, text s
 	return nil
 }
 
+// OnCallFinished logs the terminal call result (the standalone bridge has no call history store).
+func (h *callHost) OnCallFinished(_ context.Context, ref core.LoginRef, result core.CallResult) error {
+	ev := h.c.br.Log.Info().
+		Str("login_id", string(ref)).
+		Str("call_id", result.CallID).
+		Str("direction", result.Direction).
+		Str("remote", result.RemoteE164).
+		Str("outcome", result.Outcome).
+		Str("end_reason", result.EndReason).
+		Int("duration_s", result.DurationSeconds)
+	if result.ManagementText != "" {
+		ev = ev.Str("call_notice", result.ManagementText)
+	}
+	ev.Msg("Call finished")
+	return nil
+}
+
 // LookupCallRoom returns the call room for an existing 1:1 number portal of ref. It creates nothing.
 func (h *callHost) LookupCallRoom(ctx context.Context, ref core.LoginRef, roomID id.RoomID) (*core.CallRoom, error) {
 	portal, err := h.c.br.GetPortalByMXID(ctx, roomID)

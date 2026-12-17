@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"errors"
+	"time"
 
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
@@ -47,6 +48,25 @@ type CallRoom struct {
 	Created bool
 }
 
+// CallResult is the terminal summary of a call, passed to CallHost.OnCallFinished when the call
+// actor ends (answered, missed, rejected, cancelled or failed).
+type CallResult struct {
+	CallID          string
+	Direction       string // "inbound" or "outbound"
+	RemoteE164      string // normalized E.164; empty when the caller number was withheld/invalid
+	RawRemote       string // raw asserted/from user for diagnostics; never used for routing
+	Outcome         string // answered, cancelled, timeout, busy, declined, rejected, failed
+	EndReason       string
+	SIPStatus       int
+	StartedAt       time.Time
+	AnsweredAt      time.Time
+	EndedAt         time.Time
+	DurationSeconds int
+	// ManagementText is the human-readable notice body for unanswered calls. Hosts decide whether
+	// to post it directly (known contacts/outbound) or fold it into a digest.
+	ManagementText string
+}
+
 // CallHost is everything the call core needs from the bridge that embeds it.
 type CallHost interface {
 	// ResolveCallRoom returns the room and ghost for e164 (E.164, e.g. "+15551234567"),
@@ -58,9 +78,13 @@ type CallHost interface {
 	// SendCallNotice posts a short text notice ("Missed call", "Call · 1m20s") in the room.
 	SendCallNotice(ctx context.Context, room *CallRoom, text string) error
 	// NotifyManagement posts a short text to the login owner's management room (the host picks
-	// the room; hosts without one may only log it). Unanswered calls are reported there so a
-	// failure or a miss never ends silently.
+	// the room; hosts without one may only log it). Kept for compatibility; call results are
+	// delivered through OnCallFinished.
 	NotifyManagement(ctx context.Context, login LoginRef, text string) error
+	// OnCallFinished is called exactly once when a call actor ends. It reports the normalized
+	// caller number (empty when withheld/invalid), outcome, duration and management notice text.
+	// Hosts use it to update call history, caller stats and digests.
+	OnCallFinished(ctx context.Context, login LoginRef, result CallResult) error
 	// OwnerMXID returns the Matrix user who owns the login, or "" if the login is unknown.
 	OwnerMXID(login LoginRef) id.UserID
 	// MarkReadAsOwner sends a read receipt for eventID as the owner (double puppet).

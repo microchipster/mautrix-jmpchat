@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"go.mau.fi/util/l10n"
 	"maunium.net/go/mautrix/bridgev2"
 	"maunium.net/go/mautrix/bridgev2/networkid"
 
@@ -50,8 +51,8 @@ func (c *SIPConnector) LoadUserLogin(_ context.Context, login *bridgev2.UserLogi
 func (c *SIPConnector) GetLoginFlows() []bridgev2.LoginFlow {
 	return []bridgev2.LoginFlow{{
 		ID:          loginFlowPassword,
-		Name:        "SIP account",
-		Description: "Log in with a SIP username, password and registrar",
+		Name:        l10n.Unlocalized("SIP account"),
+		Description: l10n.Unlocalized("Log in with a SIP username, password and registrar"),
 	}}
 }
 

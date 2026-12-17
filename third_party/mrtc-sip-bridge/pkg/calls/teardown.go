@@ -8,6 +8,7 @@ import (
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/trace"
 
+	"github.com/williamkray/mrtc-sip-bridge/pkg/core"
 	"github.com/williamkray/mrtc-sip-bridge/pkg/matrixrtc"
 	"github.com/williamkray/mrtc-sip-bridge/pkg/obs"
 	"github.com/williamkray/mrtc-sip-bridge/pkg/sipua"
@@ -61,9 +62,9 @@ func (c *call) fail(f failSpec) {
 	if c.room != nil && f.notice != "" {
 		c.sendNotice(ctx, f.notice, f.outcome)
 	}
-	// 6b. Management notice: unanswered calls are reported to the management room too, so a
-	// miss or a failure is never silent (the room notice alone is easy to miss).
-	c.notifyManagement(ctx, c.mgmtNoticeText(f))
+	// 6b. Prepare the management notice; the host decides whether to post it directly or fold it
+	// into a periodic digest. The actual delivery happens in finish() with the structured result.
+	c.managementNotice = c.mgmtNoticeText(f)
 	// 7. End call.ring and call.inbound.
 	c.endRing(trace.SpanContext{}, f.outcome)
 	c.endedAt = c.now()
@@ -198,21 +199,23 @@ func (c *call) mgmtNoticeText(f failSpec) string {
 	return mgmtNotice(c.direction, c.e164, body)
 }
 
-// notifyManagement reports an unanswered call to the host's management room (best effort).
-func (c *call) notifyManagement(ctx context.Context, text string) {
+// notifyManagement reports the finished call to the host (best effort). The host decides whether
+// to post the management notice directly or fold non-roster/withheld calls into a digest.
+func (c *call) notifyManagement(ctx context.Context, result core.CallResult) {
 	sctx, span := c.child(ctx, "call.notice.management", trace.SpanKindInternal,
 		obs.AttrCallID.String(c.id))
 	octx, cancel := context.WithTimeout(sctx, matrixOpTimeout)
-	err := c.cfg.Host.NotifyManagement(octx, c.login, text)
+	err := c.cfg.Host.OnCallFinished(octx, c.login, result)
 	cancel()
 	if err != nil {
 		obs.Fail(span, err)
-		c.logFor(sctx).Warn().Str("error", scrubErr(err)).Msg("Failed to notify the management room about the call")
+		c.logFor(sctx).Warn().Str("error", scrubErr(err)).Msg("Failed to report the finished call to the host")
 	}
 	c.endSpan(span)
 }
 
-// finish records the end-of-call metrics and call.session, logs the summary and unregisters the call.
+// finish records the end-of-call metrics and call.session, logs the summary, notifies the host of
+// the terminal call result and unregisters the call.
 func (c *call) finish() {
 	c.setState(stEnded)
 	duration := 0.0
@@ -236,9 +239,50 @@ func (c *call) finish() {
 		}
 	}
 	l.Msg("Call ended")
+	c.notifyFinished()
 	c.recordEnd()
 	c.emitSession()
 	c.m.remove(c)
+}
+
+// notifyFinished reports the terminal call summary to the host (call history, caller stats and
+// management-room delivery). Best effort; errors are logged and never affect teardown.
+func (c *call) notifyFinished() {
+	if c.cfg == nil || c.cfg.Host == nil {
+		return
+	}
+	result := core.CallResult{
+		CallID:          c.id,
+		Direction:       c.direction,
+		RemoteE164:      c.e164,
+		RawRemote:       c.rawRemote,
+		Outcome:         c.outcome,
+		EndReason:       c.endReason,
+		SIPStatus:       c.sipStatus,
+		StartedAt:       c.startedAt,
+		AnsweredAt:      c.answeredAt,
+		EndedAt:         c.endedAt,
+		DurationSeconds: 0,
+		ManagementText:  c.managementNotice,
+	}
+	if c.answered && !c.answeredAt.IsZero() && c.endedAt.After(c.answeredAt) {
+		result.DurationSeconds = int(c.endedAt.Sub(c.answeredAt).Seconds())
+	}
+	parent := c.setupCtx
+	if parent == nil {
+		parent = context.Background()
+	}
+	if result.ManagementText == "" {
+		// Answered calls still need to reach the host (history/digest) but do not
+		// emit the management-notice span, matching the previous trace shape.
+		ctx, cancel := context.WithTimeout(parent, matrixOpTimeout)
+		defer cancel()
+		if err := c.cfg.Host.OnCallFinished(ctx, c.login, result); err != nil {
+			c.logFor(parent).Warn().Err(err).Msg("Failed to report the finished call to the host")
+		}
+		return
+	}
+	c.notifyManagement(parent, result)
 }
 
 // roundMS converts d to milliseconds rounded to 0.01 ms.

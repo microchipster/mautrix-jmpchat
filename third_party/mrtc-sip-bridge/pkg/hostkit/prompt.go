@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"go.mau.fi/util/l10n"
 	"maunium.net/go/mautrix/bridgev2"
 	"maunium.net/go/mautrix/bridgev2/commands"
 
@@ -20,28 +21,28 @@ func LoginFields(defaultCC string) []bridgev2.LoginInputDataField {
 		{
 			Type:        bridgev2.LoginInputFieldTypeUsername,
 			ID:          sipaccount.FieldUsername,
-			Name:        "SIP username",
-			Description: "The SIP account username. For JMP this is the numeric SIP username, not your phone number.",
+			Name:        l10n.Unlocalized("SIP username"),
+			Description: l10n.Unlocalized("The SIP account username. For JMP this is the numeric SIP username, not your phone number."),
 		},
 		{
 			Type:        bridgev2.LoginInputFieldTypePassword,
 			ID:          sipaccount.FieldPassword,
-			Name:        "SIP password",
-			Description: "Your SIP account password.",
+			Name:        l10n.Unlocalized("SIP password"),
+			Description: l10n.Unlocalized("Your SIP account password."),
 		},
 		{
 			Type:        bridgev2.LoginInputFieldTypeDomain,
 			ID:          sipaccount.FieldRegistrar,
-			Name:        "Registrar",
-			Description: "Registrar host:port from your provider or ATA config, e.g. example.auth.bandwidth.com:5008. Port defaults to 5060.",
+			Name:        l10n.Unlocalized("Registrar"),
+			Description: l10n.Unlocalized("Registrar host:port from your provider or ATA config, e.g. example.auth.bandwidth.com:5008. Port defaults to 5060."),
 			Validate:    sipaccount.NormalizeRegistrar,
 		},
 		{
 			Type:         bridgev2.LoginInputFieldTypeSelect,
 			ID:           sipaccount.FieldTransport,
-			Name:         "Transport",
-			Description:  "SIP transport. Use udp unless your provider says otherwise.",
-			Options:      []string{"udp", "tcp"},
+			Name:         l10n.Unlocalized("Transport"),
+			Description:  l10n.Unlocalized("SIP transport. Use udp unless your provider says otherwise."),
+			Options:      bridgev2.UnlocalizedOptions("udp", "tcp"),
 			DefaultValue: "udp",
 			Optional:     true,
 			Validate: func(s string) (string, error) {
@@ -52,8 +53,8 @@ func LoginFields(defaultCC string) []bridgev2.LoginInputDataField {
 		{
 			Type:        bridgev2.LoginInputFieldTypePhoneNumber,
 			ID:          sipaccount.FieldDisplayNumber,
-			Name:        "Phone number",
-			Description: "The account's phone number, e.g. +15551234567 (numbers without + use the default country code).",
+			Name:        l10n.Unlocalized("Phone number"),
+			Description: l10n.Unlocalized("The account's phone number, e.g. +15551234567 (numbers without + use the default country code)."),
 			Validate: func(s string) (string, error) {
 				return phone.Normalize(s, defaultCC)
 			},
@@ -95,11 +96,15 @@ type promptState struct {
 func (ps *promptState) promptNext(ce *commands.Event) {
 	field := ps.remaining[0]
 	parts := []string{fmt.Sprintf("Please enter your %s", field.Name)}
-	if field.Description != "" {
-		parts = append(parts, field.Description)
+	if desc := field.Description.String(); desc != "" {
+		parts = append(parts, desc)
 	}
 	if len(field.Options) > 0 {
-		parts = append(parts, fmt.Sprintf("Options: `%s`", strings.Join(field.Options, "`, `")))
+		optionValues := make([]string, len(field.Options))
+		for i, opt := range field.Options {
+			optionValues[i] = opt.Value
+		}
+		parts = append(parts, fmt.Sprintf("Options: `%s`", strings.Join(optionValues, "`, `")))
 	}
 	if field.Optional {
 		parts = append(parts, "Enter `skip` to skip this field")

@@ -10,6 +10,7 @@ package connector
 // (connector/sipcalls_config.go). Field names and defaults follow the library.
 import (
 	"strings"
+	"time"
 )
 
 type CallsConfig struct {
@@ -56,6 +57,11 @@ type CallsConfig struct {
 	// derive a key from the appservice token.
 	PickleKey string `yaml:"pickle_key,omitempty"`
 
+	// CallDigestIntervalSeconds controls how often non-roster callers are
+	// summarized in one management-room digest. 0 means the default (1h);
+	// a negative value disables the digest.
+	CallDigestIntervalSeconds int `yaml:"call_digest_interval_seconds,omitempty"`
+
 	// Widget configures the optional Dialpad widget/PWA served by the bridge.
 	Widget CallsWidgetConfig `yaml:"widget,omitempty"`
 }
@@ -87,6 +93,20 @@ func (c CallsConfig) E2EEEnabled() bool {
 // value (unset) means enabled; only an explicit `false` disables it.
 func (c CallsConfig) IsEnabled() bool {
 	return c.Enabled == nil || *c.Enabled
+}
+
+const defaultCallDigestIntervalSeconds = 3600
+
+// CallDigestInterval returns the digest interval; 0 disables it.
+func (c CallsConfig) CallDigestInterval() time.Duration {
+	secs := c.CallDigestIntervalSeconds
+	if secs == 0 {
+		secs = defaultCallDigestIntervalSeconds
+	}
+	if secs < 0 {
+		return 0
+	}
+	return time.Duration(secs) * time.Second
 }
 
 // IsAutoCreateCallRoom reports whether a call room should be created lazily
