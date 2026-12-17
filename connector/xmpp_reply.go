@@ -34,7 +34,7 @@ func (nc *MyNetworkClient) buildOutgoingXMPPReplyQuote(ctx context.Context, port
 	if portal == nil || target == nil || portal.MXID == "" || target.MXID == "" {
 		return ""
 	}
-	botIntent := nc.connector.bridge.Matrix.BotIntent()
+	botIntent := nc.connector.bridge.Bot
 	evt, err := botIntent.GetEvent(ctx, portal.MXID, target.MXID)
 	if err != nil || evt == nil {
 		return ""

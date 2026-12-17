@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/rs/zerolog"
+	"go.mau.fi/util/l10n"
 	"gosrc.io/xmpp"
 	"gosrc.io/xmpp/stanza"
 	"maunium.net/go/mautrix/bridgev2"
@@ -37,18 +38,18 @@ func (sl *SimpleLogin) Start(ctx context.Context) (*bridgev2.LoginStep, error) {
 	return &bridgev2.LoginStep{
 		Type:         bridgev2.LoginStepTypeUserInput,
 		StepID:       LoginStepIDUsernamePassword,
-		Instructions: "Enter your bare XMPP JID (e.g., user@cheogram.com) and password.",
+		Instructions: l10n.Unlocalized("Enter your bare XMPP JID (e.g., user@cheogram.com) and password."),
 		UserInputParams: &bridgev2.LoginUserInputParams{
 			Fields: []bridgev2.LoginInputDataField{
 				{
 					Type: bridgev2.LoginInputFieldTypeUsername,
 					ID:   "username",
-					Name: "JID",
+					Name: l10n.Unlocalized("JID"),
 				},
 				{
 					Type: bridgev2.LoginInputFieldTypePassword,
 					ID:   "password",
-					Name: "Password",
+					Name: l10n.Unlocalized("Password"),
 				},
 			},
 		},
@@ -139,7 +140,7 @@ func (sl *SimpleLogin) SubmitUserInput(ctx context.Context, input map[string]str
 	return &bridgev2.LoginStep{
 		Type:         bridgev2.LoginStepTypeComplete,
 		StepID:       LoginStepIDComplete,
-		Instructions: fmt.Sprintf("Successfully logged in as '%s'", username),
+		Instructions: l10n.Unlocalized(fmt.Sprintf("Successfully logged in as '%s'", username)),
 		CompleteParams: &bridgev2.LoginCompleteParams{
 			UserLoginID: ul.ID,
 			UserLogin:   ul,

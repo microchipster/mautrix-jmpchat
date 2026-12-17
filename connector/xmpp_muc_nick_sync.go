@@ -380,9 +380,11 @@ func (nc *MyNetworkClient) sendOwnMember(ctx context.Context, dp bridgev2.Matrix
 	if dp == nil || nc.login == nil {
 		return fmt.Errorf("no double puppet")
 	}
-	if as, ok := dp.(*matrix.ASIntent); ok && as != nil && as.Matrix != nil && as.Matrix.Client != nil {
-		_, err := as.Matrix.Client.SendStateEvent(ctx, room, event.StateMember, string(nc.login.UserMXID), content)
-		return err
+	if as, ok := dp.(*matrix.ASIntent); ok && as != nil {
+		if intent := as.Matrix(); intent != nil && intent.Client != nil {
+			_, err := intent.Client.SendStateEvent(ctx, room, event.StateMember, string(nc.login.UserMXID), content)
+			return err
+		}
 	}
 	_, err := dp.SendState(ctx, room, event.StateMember, string(nc.login.UserMXID), &event.Content{Raw: content}, time.Now())
 	return err

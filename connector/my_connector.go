@@ -8,6 +8,7 @@ import (
 
 	"github.com/rs/zerolog"
 	"go.mau.fi/util/configupgrade"
+	"go.mau.fi/util/l10n"
 	"go.opentelemetry.io/otel/attribute"
 	"maunium.net/go/mautrix/bridgev2"
 	"maunium.net/go/mautrix/bridgev2/commands"
@@ -207,8 +208,8 @@ func (c *MyConnector) GetDBMetaTypes() database.MetaTypes {
 func (c *MyConnector) GetLoginFlows() []bridgev2.LoginFlow {
 	return []bridgev2.LoginFlow{{
 		ID:          LoginFlowIDUsernamePassword,
-		Name:        "Username & Password",
-		Description: "Log in using a bare XMPP JID and password; credentials are validated by connecting to the XMPP server.",
+		Name:        l10n.Unlocalized("Username & Password"),
+		Description: l10n.Unlocalized("Log in using a bare XMPP JID and password; credentials are validated by connecting to the XMPP server."),
 	}}
 }
 

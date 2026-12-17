@@ -22,7 +22,7 @@ COPY .git .git
 RUN BUILD_TAGS="goolm sipcalls nolibopusfile" ./build-go.sh
 
 # -- Run mautrix-jmpchat --
-FROM alpine:3.24
+FROM alpine:3.25
 
 ENV UID=1337 \
     GID=1337

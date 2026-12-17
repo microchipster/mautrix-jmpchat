@@ -291,7 +291,7 @@ func (nc *MyNetworkClient) uploadMatrixMediaToXMPP(ctx context.Context, msg *bri
 		return "", "", fmt.Errorf("media event missing content url")
 	}
 
-	botIntent := nc.connector.bridge.Matrix.BotIntent()
+	botIntent := nc.connector.bridge.Bot
 	data, err := botIntent.DownloadMedia(ctx, contentURL, msg.Content.File)
 	if err != nil {
 		return "", "", fmt.Errorf("download media for upload: %w", err)

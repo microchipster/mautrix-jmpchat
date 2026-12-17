@@ -90,7 +90,7 @@ func telemetryResource(ctx context.Context, log zerolog.Logger) *resource.Resour
 	if serviceName == "" {
 		serviceName = telemetryServiceNameDefault
 	}
-	merged, err := resource.Merge(base, resource.NewWithAttributes(semconv.SchemaURL, semconv.ServiceName(serviceName)))
+	merged, err := resource.Merge(base, resource.NewSchemaless(semconv.ServiceName(serviceName)))
 	if err != nil {
 		log.Debug().Err(err).Msg("Using the environment OpenTelemetry resource without a service name")
 		return base

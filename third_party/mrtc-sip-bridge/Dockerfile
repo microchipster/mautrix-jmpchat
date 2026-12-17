@@ -23,7 +23,7 @@ RUN CGO_ENABLED=1 go build -tags "nocrypto nolibopusfile" -ldflags "-s -w \
 	-o mrtc-sip-bridge ./cmd/mrtc-sip-bridge
 
 # Runtime stage
-FROM alpine:3.24
+FROM alpine:3.25
 
 ARG GIT_COMMIT=unknown
 ARG GIT_REPOSITORY_URL=unknown
